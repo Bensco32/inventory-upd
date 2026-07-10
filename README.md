@@ -1,0 +1,2 @@
+# inventory-upd
+Updated inventories
