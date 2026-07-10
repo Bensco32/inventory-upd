@@ -1,0 +1,2233 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>OB_NationPOS – Point of Sale System</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap"
+        rel="stylesheet" />
+    <style>
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        :root {
+            --bg: #0f1117;
+            --surface: #1a1d27;
+            --surface2: #22263a;
+            --border: #2e3347;
+            --accent: #6366f1;
+            --accent-hover: #4f51d4;
+            --green: #22c55e;
+            --green-dim: #15803d;
+            --red: #ef4444;
+            --red-dim: #b91c1c;
+            --yellow: #f59e0b;
+            --blue: #3b82f6;
+            --text: #f1f5f9;
+            --text-muted: #94a3b8;
+            --text-dim: #64748b;
+            --radius: 12px;
+            --radius-sm: 6px;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+
+        /* ── Auth Screen ── */
+        #auth-screen {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: var(--bg);
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            padding: 1rem;
+        }
+
+        #auth-screen.show {
+            display: flex;
+        }
+
+        .auth-box {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 2rem;
+            width: 100%;
+            max-width: 400px;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            box-shadow: 0 24px 64px rgba(0, 0, 0, 0.5);
+        }
+
+        .auth-logo {
+            width: 52px;
+            height: 52px;
+            background: linear-gradient(135deg, #6366f1, #8b5cf6);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.1rem;
+            font-weight: 800;
+            color: white;
+            margin: 0 auto;
+        }
+
+        .auth-title {
+            font-size: 1.4rem;
+            font-weight: 800;
+            text-align: center;
+        }
+
+        .auth-sub {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            text-align: center;
+            margin-top: -0.5rem;
+        }
+
+        .auth-tabs {
+            display: flex;
+            background: var(--surface2);
+            border-radius: var(--radius-sm);
+            padding: 3px;
+            gap: 3px;
+        }
+
+        .auth-tab {
+            flex: 1;
+            padding: 0.45rem;
+            border: none;
+            border-radius: 4px;
+            background: transparent;
+            color: var(--text-muted);
+            font-size: 0.82rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+        .auth-tab.active {
+            background: var(--accent);
+            color: white;
+        }
+
+        .auth-tab:not(.active):hover {
+            background: rgba(255, 255, 255, 0.06);
+            color: var(--text);
+        }
+
+        .auth-field {
+            display: flex;
+            flex-direction: column;
+            gap: 0.35rem;
+        }
+
+        .auth-field label {
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: var(--text-muted);
+        }
+
+        .auth-field input {
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            color: var(--text);
+            padding: 0.6rem 0.75rem;
+            font-size: 0.9rem;
+            outline: none;
+            font-family: inherit;
+            transition: border-color 0.15s;
+        }
+
+        .auth-field input:focus {
+            border-color: var(--accent);
+        }
+
+        .auth-error {
+            background: rgba(239, 68, 68, 0.12);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            color: #ef4444;
+            padding: 0.5rem 0.75rem;
+            border-radius: var(--radius-sm);
+            font-size: 0.82rem;
+            display: none;
+        }
+
+        .auth-error.show {
+            display: block;
+        }
+
+        /* ── Header ── */
+        .header {
+            background: var(--surface);
+            border-bottom: 1px solid var(--border);
+            padding: 0 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 1.5rem;
+            flex-wrap: wrap;
+            min-height: 64px;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .header-brand {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .logo {
+            width: 42px;
+            height: 42px;
+            background: linear-gradient(135deg, #6366f1, #8b5cf6);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1rem;
+            font-weight: 800;
+            color: white;
+            letter-spacing: -0.5px;
+            flex-shrink: 0;
+        }
+
+        .brand-name {
+            font-size: 1rem;
+            font-weight: 700;
+        }
+
+        .brand-sub {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+        }
+
+        .header-stats {
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+            margin-left: auto;
+            align-items: center;
+        }
+
+        .stat-pill {
+            padding: 0.3rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            border: 1px solid var(--border);
+        }
+
+        .stat-pill.p {
+            background: rgba(34, 197, 94, 0.12);
+            color: #22c55e;
+            border-color: rgba(34, 197, 94, 0.25);
+        }
+
+        .stat-pill.l {
+            background: rgba(239, 68, 68, 0.12);
+            color: #ef4444;
+            border-color: rgba(239, 68, 68, 0.25);
+        }
+
+        .stat-pill.n {
+            background: rgba(99, 102, 241, 0.12);
+            color: #a5b4fc;
+            border-color: rgba(99, 102, 241, 0.25);
+        }
+
+        .stat-pill.nn {
+            background: rgba(239, 68, 68, 0.12);
+            color: #ef4444;
+            border-color: rgba(239, 68, 68, 0.25);
+        }
+
+        .reset-btn {
+            background: rgba(245, 158, 11, 0.12) !important;
+            color: #f59e0b !important;
+            border-color: rgba(245, 158, 11, 0.25) !important;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+        .reset-btn:hover {
+            background: rgba(245, 158, 11, 0.25) !important;
+        }
+
+        .nav {
+            display: flex;
+            gap: 0.25rem;
+            flex-wrap: wrap;
+        }
+
+        .nav-btn {
+            padding: 0.4rem 0.9rem;
+            border-radius: var(--radius-sm);
+            border: none;
+            cursor: pointer;
+            background: transparent;
+            color: var(--text-muted);
+            font-size: 0.8rem;
+            font-weight: 500;
+            transition: all 0.15s;
+        }
+
+        .nav-btn:hover {
+            background: var(--surface2);
+            color: var(--text);
+        }
+
+        .nav-btn.active {
+            background: var(--accent);
+            color: white;
+        }
+
+        .logout-btn {
+            color: #ef4444 !important;
+        }
+
+        .logout-btn:hover {
+            background: rgba(239, 68, 68, 0.12) !important;
+        }
+
+        /* ── Notification ── */
+        #notification {
+            display: none;
+            position: fixed;
+            top: 72px;
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 0.75rem 1.5rem;
+            border-radius: var(--radius);
+            font-size: 0.85rem;
+            font-weight: 600;
+            z-index: 999;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+            animation: slideDown 0.25s ease;
+            white-space: nowrap;
+            max-width: 90vw;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        #notification.show {
+            display: block;
+        }
+
+        #notification.profit {
+            background: #15803d;
+            color: #bbf7d0;
+            border: 1px solid #22c55e;
+        }
+
+        #notification.loss {
+            background: #b91c1c;
+            color: #fecaca;
+            border: 1px solid #ef4444;
+        }
+
+        #notification.error {
+            background: #7c2d12;
+            color: #fed7aa;
+            border: 1px solid #f59e0b;
+        }
+
+        #notification.info {
+            background: var(--surface2);
+            color: var(--text);
+            border: 1px solid var(--border);
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateX(-50%) translateY(-12px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateX(-50%) translateY(0);
+            }
+        }
+
+        /* ── Main ── */
+        .main {
+            padding: 1.5rem;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        /* ── Cards ── */
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 1.5rem;
+        }
+
+        .card-title {
+            font-size: 0.85rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--text-muted);
+            margin-bottom: 1rem;
+        }
+
+        /* ── POS Grid ── */
+        .pos-grid {
+            display: grid;
+            grid-template-columns: 1fr 1.4fr;
+            gap: 1.5rem;
+        }
+
+        @media (max-width: 900px) {
+            .pos-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .scanner-card {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .scan-hint {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+        }
+
+        .scan-input {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            background: var(--surface2);
+            border: 2px solid var(--accent);
+            border-radius: var(--radius-sm);
+            color: var(--text);
+            font-size: 1rem;
+            font-family: 'JetBrains Mono', monospace;
+            outline: none;
+            transition: box-shadow 0.2s;
+        }
+
+        .scan-input:focus {
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.3);
+        }
+
+        .scan-input::placeholder {
+            color: var(--text-dim);
+        }
+
+        kbd {
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            padding: 1px 6px;
+            font-size: 0.75rem;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .scanner-svg {
+            color: var(--text-dim);
+            max-width: 160px;
+            margin: 0 auto;
+            opacity: 0.45;
+            display: block;
+        }
+
+        .sample-hint {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            display: flex;
+            flex-direction: column;
+            gap: 0.35rem;
+        }
+
+        .sample-btn {
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            color: var(--text-muted);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.72rem;
+            padding: 0.3rem 0.6rem;
+            cursor: pointer;
+            text-align: left;
+            transition: all 0.15s;
+        }
+
+        .sample-btn:hover {
+            background: var(--accent);
+            color: white;
+            border-color: var(--accent);
+        }
+
+        /* ── Product Display ── */
+        .empty-scan {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 3rem 1rem;
+            gap: 0.5rem;
+            color: var(--text-muted);
+        }
+
+        .empty-icon {
+            font-size: 3rem;
+        }
+
+        .empty-sub {
+            font-size: 0.75rem;
+            color: var(--text-dim);
+        }
+
+        .product-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 1.25rem;
+            gap: 1rem;
+        }
+
+        .product-name {
+            font-size: 1.2rem;
+            font-weight: 700;
+        }
+
+        .product-barcode {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            font-family: 'JetBrains Mono', monospace;
+            margin-top: 0.2rem;
+        }
+
+        .btn-edit-small {
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            color: var(--text-muted);
+            border-radius: var(--radius-sm);
+            padding: 0.3rem 0.7rem;
+            font-size: 0.75rem;
+            cursor: pointer;
+            white-space: nowrap;
+            flex-shrink: 0;
+            transition: all 0.15s;
+        }
+
+        .btn-edit-small:hover {
+            background: var(--accent);
+            color: white;
+            border-color: var(--accent);
+        }
+
+        .details-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.75rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .detail-item {
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 0.75rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.2rem;
+        }
+
+        .detail-item.full {
+            grid-column: 1 / -1;
+        }
+
+        .detail-label {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .detail-value {
+            font-size: 1.05rem;
+            font-weight: 700;
+        }
+
+        .detail-value.cost {
+            color: var(--yellow);
+        }
+
+        .detail-value.sell {
+            color: var(--blue);
+        }
+
+        .profit {
+            color: #22c55e !important;
+        }
+
+        .loss {
+            color: #ef4444 !important;
+        }
+
+        .detail-value.qty-out {
+            color: #ef4444;
+        }
+
+        .detail-value.qty-low {
+            color: var(--yellow);
+        }
+
+        /* ── Sell Section ── */
+        .sell-section {
+            background: rgba(99, 102, 241, 0.08);
+            border: 1px solid rgba(99, 102, 241, 0.25);
+            border-radius: var(--radius);
+            padding: 1.25rem;
+        }
+
+        .sell-label {
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-muted);
+            display: block;
+            margin-bottom: 0.75rem;
+        }
+
+        .sell-controls {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin-bottom: 0.75rem;
+        }
+
+        .qty-btn {
+            width: 36px;
+            height: 36px;
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            color: var(--text);
+            font-size: 1.1rem;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+        .qty-btn:hover {
+            background: var(--accent);
+            border-color: var(--accent);
+        }
+
+        .qty-input {
+            width: 80px;
+            height: 36px;
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            color: var(--text);
+            font-size: 1rem;
+            font-weight: 600;
+            text-align: center;
+            outline: none;
+        }
+
+        /* ── Discount Row ── */
+        .discount-row {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 0.75rem;
+            padding: 0.75rem;
+            background: rgba(245, 158, 11, 0.06);
+            border: 1px solid rgba(245, 158, 11, 0.2);
+            border-radius: var(--radius-sm);
+        }
+
+        .discount-row .sell-label {
+            margin-bottom: 0;
+            white-space: nowrap;
+        }
+
+        .discount-input {
+            width: 120px;
+            height: 34px;
+            background: var(--surface2);
+            border: 1px solid rgba(245, 158, 11, 0.3);
+            border-radius: var(--radius-sm);
+            color: var(--text);
+            font-size: 0.95rem;
+            font-weight: 600;
+            text-align: center;
+            outline: none;
+            padding: 0 0.5rem;
+            font-family: inherit;
+            transition: border-color 0.15s;
+        }
+
+        .discount-input:focus {
+            border-color: var(--yellow);
+            box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.2);
+        }
+
+        /* ── Wholesale Badge ── */
+        .wholesale-badge {
+            background: rgba(99, 102, 241, 0.12);
+            border: 1px solid rgba(99, 102, 241, 0.3);
+            border-radius: var(--radius-sm);
+            padding: 0.45rem 0.75rem;
+            font-size: 0.78rem;
+            font-weight: 600;
+            color: #a5b4fc;
+            margin-bottom: 0.75rem;
+        }
+
+        .sell-summary {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin-bottom: 0.75rem;
+        }
+
+        .btn-sell {
+            width: 100%;
+            padding: 0.75rem;
+            background: linear-gradient(135deg, #6366f1, #8b5cf6);
+            border: none;
+            border-radius: var(--radius-sm);
+            color: white;
+            font-size: 0.95rem;
+            font-weight: 700;
+            cursor: pointer;
+            letter-spacing: 0.02em;
+            transition: opacity 0.15s, transform 0.1s;
+        }
+
+        .btn-sell:hover {
+            opacity: 0.9;
+        }
+
+        .btn-sell:active {
+            transform: scale(0.98);
+        }
+
+        .out-banner {
+            background: rgba(239, 68, 68, 0.12);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            border-radius: var(--radius-sm);
+            padding: 0.75rem 1rem;
+            color: #ef4444;
+            font-weight: 600;
+            font-size: 0.85rem;
+            text-align: center;
+        }
+
+        .link-btn {
+            background: none;
+            border: none;
+            color: var(--accent);
+            cursor: pointer;
+            font-weight: 700;
+            text-decoration: underline;
+        }
+
+        /* ── Inventory ── */
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .section-header h2 {
+            font-size: 1.2rem;
+            font-weight: 700;
+        }
+
+        .btn-primary {
+            background: var(--accent);
+            border: none;
+            color: white;
+            padding: 0.5rem 1.25rem;
+            border-radius: var(--radius-sm);
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.15s;
+        }
+
+        .btn-primary:hover {
+            background: var(--accent-hover);
+        }
+
+        .btn-secondary {
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            color: var(--text-muted);
+            padding: 0.5rem 1.25rem;
+            border-radius: var(--radius-sm);
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+        .btn-secondary:hover {
+            background: var(--surface);
+            color: var(--text);
+        }
+
+        .table-wrap {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            overflow: auto;
+        }
+
+        .inv-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.82rem;
+        }
+
+        .inv-table th {
+            background: var(--surface2);
+            padding: 0.75rem 1rem;
+            text-align: left;
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--text-muted);
+            border-bottom: 1px solid var(--border);
+            white-space: nowrap;
+        }
+
+        .inv-table td {
+            padding: 0.7rem 1rem;
+            border-bottom: 1px solid rgba(46, 51, 71, 0.5);
+            vertical-align: middle;
+        }
+
+        .inv-table tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        .inv-table tbody tr:hover {
+            background: rgba(255, 255, 255, 0.02);
+        }
+
+        .inv-table tr.row-out {
+            opacity: 0.6;
+        }
+
+        .inv-table tr.row-low td:first-child {
+            border-left: 3px solid var(--yellow);
+        }
+
+        code {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.78rem;
+            color: var(--text-muted);
+        }
+
+        .badge {
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            padding: 0.15rem 0.5rem;
+            border-radius: 99px;
+            font-size: 0.7rem;
+            color: var(--text-muted);
+        }
+
+        .qty-badge {
+            padding: 0.2rem 0.5rem;
+            border-radius: 99px;
+            font-weight: 700;
+            font-size: 0.8rem;
+        }
+
+        .qty-badge.ok {
+            background: rgba(34, 197, 94, 0.12);
+            color: #22c55e;
+        }
+
+        .qty-badge.low {
+            background: rgba(245, 158, 11, 0.12);
+            color: #f59e0b;
+        }
+
+        .qty-badge.out {
+            background: rgba(239, 68, 68, 0.12);
+            color: #ef4444;
+        }
+
+        .action-btns {
+            display: flex;
+            gap: 0.4rem;
+        }
+
+        .btn-edit,
+        .btn-delete {
+            padding: 0.25rem 0.6rem;
+            border-radius: var(--radius-sm);
+            font-size: 0.72rem;
+            font-weight: 600;
+            cursor: pointer;
+            border: 1px solid var(--border);
+            transition: all 0.15s;
+        }
+
+        .btn-edit {
+            background: rgba(99, 102, 241, 0.12);
+            color: #a5b4fc;
+        }
+
+        .btn-edit:hover {
+            background: var(--accent);
+            color: white;
+            border-color: var(--accent);
+        }
+
+        .btn-delete {
+            background: rgba(239, 68, 68, 0.1);
+            color: #ef4444;
+        }
+
+        .btn-delete:hover {
+            background: #ef4444;
+            color: white;
+            border-color: #ef4444;
+        }
+
+        /* ── Summary Cards ── */
+        .summary-cards {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 0.75rem;
+            margin-bottom: 1rem;
+        }
+
+        @media (max-width: 700px) {
+            .summary-cards {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        .summary-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 1rem;
+        }
+
+        .summary-label {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--text-muted);
+            margin-bottom: 0.4rem;
+        }
+
+        .summary-value {
+            font-size: 1.3rem;
+            font-weight: 800;
+        }
+
+        .blue {
+            color: #3b82f6;
+        }
+
+        /* ── Modal ── */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(4px);
+            align-items: center;
+            justify-content: center;
+            z-index: 200;
+            padding: 1rem;
+        }
+
+        .modal-overlay.open {
+            display: flex;
+        }
+
+        .modal-box {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            width: 100%;
+            max-width: 580px;
+            box-shadow: 0 24px 64px rgba(0, 0, 0, 0.5);
+            animation: modalIn 0.2s ease;
+        }
+
+        .modal-box.narrow {
+            max-width: 360px;
+        }
+
+        @keyframes modalIn {
+            from {
+                opacity: 0;
+                transform: scale(0.95) translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: none;
+            }
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1.25rem 1.5rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .modal-header h2 {
+            font-size: 1rem;
+            font-weight: 700;
+        }
+
+        .modal-close {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            font-size: 1rem;
+            cursor: pointer;
+            padding: 0.25rem;
+        }
+
+        .modal-close:hover {
+            color: var(--text);
+        }
+
+        .modal-body {
+            padding: 1.5rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.75rem;
+        }
+
+        @media (max-width: 500px) {
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .form-grid label {
+            display: flex;
+            flex-direction: column;
+            gap: 0.35rem;
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: var(--text-muted);
+        }
+
+        .form-grid input {
+            width: 100%;
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            color: var(--text);
+            padding: 0.5rem 0.75rem;
+            font-size: 0.9rem;
+            outline: none;
+            transition: border-color 0.15s;
+            font-family: inherit;
+        }
+
+        .form-grid input:focus {
+            border-color: var(--accent);
+        }
+
+        .modal-preview {
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 0.75rem 1rem;
+            font-size: 0.85rem;
+        }
+
+        .modal-preview strong {
+            font-size: 1.1rem;
+            margin-left: 0.25rem;
+        }
+
+        .modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 0.75rem;
+        }
+
+        /* ── Security Tab ── */
+        .security-wrap {
+            max-width: 480px;
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        .sec-field {
+            display: flex;
+            flex-direction: column;
+            gap: 0.35rem;
+        }
+
+        .sec-field label {
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: var(--text-muted);
+        }
+
+        .sec-field input {
+            width: 140px;
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            color: var(--text);
+            padding: 0.6rem 0.75rem;
+            font-size: 1.2rem;
+            letter-spacing: 0.3em;
+            outline: none;
+            font-family: inherit;
+            transition: border-color 0.15s;
+        }
+
+        .sec-field input:focus {
+            border-color: var(--accent);
+        }
+
+        .sec-msg {
+            padding: 0.5rem 0.75rem;
+            border-radius: var(--radius-sm);
+            font-size: 0.82rem;
+        }
+
+        .sec-msg.ok {
+            background: rgba(34, 197, 94, 0.1);
+            border: 1px solid rgba(34, 197, 94, 0.3);
+            color: #22c55e;
+        }
+
+        .sec-msg.err {
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            color: #ef4444;
+        }
+
+        /* ── PIN Input ── */
+        .pin-input {
+            width: 100%;
+            background: var(--surface2);
+            border: 2px solid var(--accent);
+            border-radius: var(--radius-sm);
+            color: var(--text);
+            padding: 0.75rem;
+            font-size: 1.8rem;
+            letter-spacing: 0.5em;
+            text-align: center;
+            outline: none;
+            font-family: inherit;
+        }
+
+        /* ── Scrollbar ── */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: var(--bg);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--border);
+            border-radius: 99px;
+        }
+
+        input[type=number]::-webkit-inner-spin-button,
+        input[type=number]::-webkit-outer-spin-button {
+            opacity: 0.5;
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- ── AUTH SCREEN ── -->
+    <div id="auth-screen" class="show">
+        <div class="auth-box">
+            <div class="auth-logo">OB</div>
+            <div class="auth-title">OB_NationPOS</div>
+            <div class="auth-sub">Point of Sale System</div>
+            <div class="auth-tabs">
+                <button class="auth-tab active" id="auth-tab-login" onclick="setAuthMode('login')">Log In</button>
+                <button class="auth-tab" id="auth-tab-signup" onclick="setAuthMode('signup')">Sign Up</button>
+            </div>
+            <div class="auth-field">
+                <label for="auth-email">Email</label>
+                <input id="auth-email" type="email" placeholder="you@example.com" autocomplete="email" />
+            </div>
+            <div class="auth-field">
+                <label for="auth-pass">Password</label>
+                <input id="auth-pass" type="password" placeholder="••••••••" autocomplete="current-password" />
+            </div>
+            <div id="auth-error" class="auth-error"></div>
+            <button class="btn-sell" id="auth-submit" onclick="doAuth()">🔐 Log In</button>
+            <p id="auth-note" style="font-size:0.72rem;color:var(--text-dim);text-align:center;display:none;">
+                Data is saved to this device's local storage, scoped to your account.
+            </p>
+        </div>
+    </div>
+
+    <!-- ── HEADER ── -->
+    <header class="header">
+        <div class="header-brand">
+            <div class="logo">OB</div>
+            <div>
+                <div class="brand-name">OB_NationPOS</div>
+                <div class="brand-sub" id="header-user">Point of Sale System</div>
+            </div>
+        </div>
+        <div class="header-stats" id="header-stats">
+            <div class="stat-pill p" id="stat-profit">▲ ₦0.00 Profit</div>
+            <div class="stat-pill l" id="stat-loss">▼ ₦0.00 Loss</div>
+            <div class="stat-pill n" id="stat-net">⚖ ₦0.00 Net</div>
+            <button class="stat-pill reset-btn" onclick="openPinModal()" title="Reset P&L (requires PIN)">🔄 Reset
+                P&L</button>
+        </div>
+        <nav class="nav">
+            <button class="nav-btn active" onclick="switchTab('pos', this)">🔍 Scanner</button>
+            <button class="nav-btn" onclick="switchTab('inventory', this)">📦 Inventory</button>
+            <button class="nav-btn" onclick="switchTab('history', this)">📋 History</button>
+            <button class="nav-btn" onclick="switchTab('security', this)">🔒 Security</button>
+            <button class="nav-btn logout-btn" onclick="doLogout()">⏏ Logout</button>
+        </nav>
+    </header>
+
+    <!-- ── NOTIFICATION ── -->
+    <div id="notification"></div>
+
+    <!-- ── MAIN ── -->
+    <main class="main">
+
+        <!-- ═══════════ POS TAB ═══════════ -->
+        <div id="tab-pos" class="tab-content active">
+            <div class="pos-grid">
+                <!-- Scanner Card -->
+                <div class="card scanner-card">
+                    <div class="card-title">🔎 Barcode Scanner</div>
+                    <p class="scan-hint">Scan a barcode or type it below and press <kbd>Enter</kbd></p>
+                    <input id="scan-input" class="scan-input" placeholder="Barcode here…" autofocus />
+                    <svg class="scanner-svg" viewBox="0 0 120 80" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <rect x="0" y="5" width="6" height="70" fill="currentColor" opacity="0.9" />
+                        <rect x="10" y="5" width="3" height="70" fill="currentColor" opacity="0.7" />
+                        <rect x="17" y="5" width="5" height="70" fill="currentColor" opacity="0.9" />
+                        <rect x="26" y="5" width="2" height="70" fill="currentColor" opacity="0.6" />
+                        <rect x="32" y="5" width="4" height="70" fill="currentColor" opacity="0.8" />
+                        <rect x="40" y="5" width="3" height="70" fill="currentColor" opacity="0.7" />
+                        <rect x="47" y="5" width="6" height="70" fill="currentColor" opacity="0.9" />
+                        <rect x="57" y="5" width="2" height="70" fill="currentColor" opacity="0.6" />
+                        <rect x="63" y="5" width="5" height="70" fill="currentColor" opacity="0.8" />
+                        <rect x="72" y="5" width="3" height="70" fill="currentColor" opacity="0.7" />
+                        <rect x="79" y="5" width="4" height="70" fill="currentColor" opacity="0.9" />
+                        <rect x="87" y="5" width="2" height="70" fill="currentColor" opacity="0.6" />
+                        <rect x="93" y="5" width="5" height="70" fill="currentColor" opacity="0.8" />
+                        <rect x="102" y="5" width="3" height="70" fill="currentColor" opacity="0.7" />
+                        <rect x="109" y="5" width="6" height="70" fill="currentColor" opacity="0.9" />
+                        <line x1="0" y1="40" x2="120" y2="40" stroke="#ef4444" stroke-width="1.5" opacity="0.7"
+                            stroke-dasharray="3 2" />
+                    </svg>
+                    <div class="sample-hint" id="sample-hints">
+                        <strong>Quick scan:</strong>
+                    </div>
+                </div>
+
+                <!-- Product Display Card -->
+                <div class="card" id="product-card">
+                    <div class="empty-scan" id="empty-state">
+                        <div class="empty-icon">📦</div>
+                        <p>No product scanned yet</p>
+                        <p class="empty-sub">Scan a barcode to see product details</p>
+                    </div>
+                    <div id="product-details" style="display:none">
+                        <div class="product-header">
+                            <div>
+                                <div class="product-name" id="pname"></div>
+                                <div class="product-barcode" id="pbarcode"></div>
+                            </div>
+                            <button class="btn-edit-small" onclick="openEditModal(currentProductId)">✏ Edit</button>
+                        </div>
+                        <div class="details-grid" id="product-details-grid">
+                            <div class="detail-item">
+                                <span class="detail-label">Cost Price</span>
+                                <span class="detail-value cost" id="pcost"></span>
+                            </div>
+                            <div class="detail-item">
+                                <span class="detail-label">Selling Price</span>
+                                <span class="detail-value sell" id="psell"></span>
+                            </div>
+                            <!-- wholesale items injected dynamically -->
+                            <div class="detail-item">
+                                <span class="detail-label">Profit per Unit</span>
+                                <span class="detail-value" id="pmargin"></span>
+                            </div>
+                            <div class="detail-item">
+                                <span class="detail-label">Qty in Stock</span>
+                                <span class="detail-value" id="pqty"></span>
+                            </div>
+                            <div class="detail-item full">
+                                <span class="detail-label">Stock Value (at sell price)</span>
+                                <span class="detail-value" id="pstockval"></span>
+                            </div>
+                            <div class="detail-item full">
+                                <span class="detail-label">Potential Profit (full stock)</span>
+                                <span class="detail-value" id="ppotential"></span>
+                            </div>
+                        </div>
+                        <div class="sell-section" id="sell-section">
+                            <span class="sell-label">Quantity to Sell</span>
+                            <div class="sell-controls">
+                                <button class="qty-btn" onclick="adjustQty(-1)">−</button>
+                                <input class="qty-input" type="number" id="sell-qty" value="1" min="1"
+                                    oninput="updateSellSummary()" />
+                                <button class="qty-btn" onclick="adjustQty(1)">+</button>
+                            </div>
+                            <!-- Discount row -->
+                            <div class="discount-row">
+                                <span class="sell-label">Discount / Unit (₦)</span>
+                                <input class="discount-input" type="number" id="sell-discount" value="0" min="0"
+                                    step="0.01" placeholder="0.00" oninput="updateSellSummary()" />
+                            </div>
+                            <!-- Wholesale badge (shown dynamically) -->
+                            <div class="wholesale-badge" id="wholesale-badge" style="display:none"></div>
+                            <div class="sell-summary" id="sell-summary"></div>
+                            <button class="btn-sell" onclick="completeSale()">💳 Complete Sale</button>
+                        </div>
+                        <div class="out-banner" id="out-banner" style="display:none">
+                            OUT OF STOCK — <button class="link-btn" onclick="openEditModal(currentProductId)">Restock
+                                now</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ═══════════ INVENTORY TAB ═══════════ -->
+        <div id="tab-inventory" class="tab-content">
+            <div class="section-header">
+                <h2>Product Inventory</h2>
+                <button class="btn-primary" onclick="openAddModal()">+ Add Product</button>
+            </div>
+            <div class="table-wrap">
+                <table class="inv-table">
+                    <thead>
+                        <tr>
+                            <th>Barcode</th>
+                            <th>Name</th>
+                            <th>Category</th>
+                            <th>Cost</th>
+                            <th>Sell Price</th>
+                            <th>Wholesale</th>
+                            <th>W.Min Qty</th>
+                            <th>Profit/Unit</th>
+                            <th>Qty</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="inventory-tbody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- ═══════════ HISTORY TAB ═══════════ -->
+        <div id="tab-history" class="tab-content">
+            <h2 style="margin-bottom:1rem;font-size:1.2rem;font-weight:700;">Sales History</h2>
+            <div class="summary-cards">
+                <div class="summary-card">
+                    <div class="summary-label">Total Revenue</div>
+                    <div class="summary-value blue" id="h-revenue">₦0.00</div>
+                </div>
+                <div class="summary-card">
+                    <div class="summary-label">Total Profit</div>
+                    <div class="summary-value profit" id="h-profit">₦0.00</div>
+                </div>
+                <div class="summary-card">
+                    <div class="summary-label">Total Loss</div>
+                    <div class="summary-value loss" id="h-loss">₦0.00</div>
+                </div>
+                <div class="summary-card">
+                    <div class="summary-label">Net Balance</div>
+                    <div class="summary-value" id="h-net">₦0.00</div>
+                </div>
+            </div>
+            <div class="table-wrap">
+                <table class="inv-table">
+                    <thead>
+                        <tr>
+                            <th>Date &amp; Time</th>
+                            <th>Product</th>
+                            <th>Barcode</th>
+                            <th>Qty</th>
+                            <th>Cost/Unit</th>
+                            <th>Sell/Unit</th>
+                            <th>Discount</th>
+                            <th>Actual/Unit</th>
+                            <th>Total Sale</th>
+                            <th>P/L</th>
+                        </tr>
+                    </thead>
+                    <tbody id="history-tbody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- ═══════════ SECURITY TAB ═══════════ -->
+        <div id="tab-security" class="tab-content">
+            <h2 style="margin-bottom:1.5rem;font-size:1.2rem;font-weight:700;">Security Settings</h2>
+            <div class="security-wrap">
+
+                <!-- PIN Card -->
+                <div class="card">
+                    <div class="card-title">🔐 Security PIN</div>
+                    <p id="sec-pin-desc" style="font-size:0.82rem;color:var(--text-muted);margin-bottom:1.25rem;"></p>
+                    <div style="display:flex;flex-direction:column;gap:0.85rem;" id="sec-pin-form">
+                        <div id="sec-cur-wrap" style="display:none;">
+                            <div class="sec-field">
+                                <label>Current PIN</label>
+                                <input id="sec-cur" type="password" inputmode="numeric" maxlength="4" placeholder="••••"
+                                    autocomplete="current-password" />
+                            </div>
+                        </div>
+                        <div class="sec-field">
+                            <label id="sec-new-label">New PIN (4 digits)</label>
+                            <input id="sec-new" type="password" inputmode="numeric" maxlength="4" placeholder="••••"
+                                autocomplete="new-password" />
+                        </div>
+                        <div class="sec-field">
+                            <label>Confirm PIN</label>
+                            <input id="sec-conf" type="password" inputmode="numeric" maxlength="4" placeholder="••••"
+                                autocomplete="new-password" />
+                        </div>
+                        <div id="sec-msg" style="display:none;" class="sec-msg"></div>
+                        <div><button class="btn-primary" onclick="savePin()" id="sec-save-btn">Set PIN</button></div>
+                    </div>
+                </div>
+
+                <!-- Reset P&L Card -->
+                <div class="card">
+                    <div class="card-title">🔄 Reset Profit &amp; Loss</div>
+                    <p style="font-size:0.82rem;color:var(--text-muted);margin-bottom:1.25rem;">
+                        Resets the P&amp;L counters shown in the header to zero. Full transaction history is preserved
+                        — only the running totals are zeroed. Requires your security PIN.
+                    </p>
+                    <button class="btn-primary" style="background:rgba(239,68,68,0.8);" onclick="openPinModal()">🔄
+                        Reset P&amp;L Totals</button>
+                    <p id="sec-no-pin-note"
+                        style="margin-top:0.5rem;font-size:0.75rem;color:var(--yellow);display:none;">
+                        ⚠ Set a PIN above before you can reset P&amp;L.
+                    </p>
+                </div>
+
+            </div>
+        </div>
+
+    </main>
+
+    <!-- ═══════════ EDIT MODAL ═══════════ -->
+    <div class="modal-overlay" id="edit-modal">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h2>Edit Product</h2>
+                <button class="modal-close" onclick="closeModal('edit-modal')">✕</button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="edit-id" />
+                <div class="form-grid">
+                    <label>Product Name<input id="edit-name" /></label>
+                    <label>Barcode<input id="edit-barcode" /></label>
+                    <label>Category<input id="edit-category" /></label>
+                    <label>Quantity<input type="number" id="edit-qty" /></label>
+                    <label>Cost Price (₦)<input type="number" step="0.01" id="edit-cost"
+                            oninput="updateEditPreview()" /></label>
+                    <label>Selling Price (₦)<input type="number" step="0.01" id="edit-sell"
+                            oninput="updateEditPreview()" /></label>
+                    <label>Wholesale Price (₦)<input type="number" step="0.01" id="edit-wholesale"
+                            placeholder="Optional" /></label>
+                    <label>Wholesale Min. Qty<input type="number" id="edit-wholesale-min"
+                            placeholder="e.g. 10" /></label>
+                </div>
+                <div class="modal-preview">
+                    Profit per unit: <strong id="edit-preview">₦0.00</strong>
+                </div>
+                <div class="modal-actions">
+                    <button class="btn-secondary" onclick="closeModal('edit-modal')">Cancel</button>
+                    <button class="btn-primary" onclick="saveEdit()">Save Changes</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══════════ ADD MODAL ═══════════ -->
+    <div class="modal-overlay" id="add-modal">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h2>Add New Product</h2>
+                <button class="modal-close" onclick="closeModal('add-modal')">✕</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-grid">
+                    <label>Product Name *<input id="add-name" placeholder="e.g. Coca-Cola 500ml" /></label>
+                    <label>Barcode *<input id="add-barcode" placeholder="e.g. 5901234123457" /></label>
+                    <label>Category<input id="add-category" placeholder="e.g. Beverages" /></label>
+                    <label>Initial Quantity<input type="number" id="add-qty" placeholder="0" /></label>
+                    <label>Cost Price (₦)<input type="number" step="0.01" id="add-cost" placeholder="0.00" /></label>
+                    <label>Selling Price (₦)<input type="number" step="0.01" id="add-sell" placeholder="0.00" /></label>
+                    <label>Wholesale Price (₦)<input type="number" step="0.01" id="add-wholesale"
+                            placeholder="Optional" /></label>
+                    <label>Wholesale Min. Qty<input type="number" id="add-wholesale-min"
+                            placeholder="e.g. 10" /></label>
+                </div>
+                <div class="modal-actions">
+                    <button class="btn-secondary" onclick="closeModal('add-modal')">Cancel</button>
+                    <button class="btn-primary" onclick="saveAdd()">Add Product</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══════════ PIN MODAL ═══════════ -->
+    <div class="modal-overlay" id="pin-modal">
+        <div class="modal-box narrow">
+            <div class="modal-header">
+                <h2>🔐 Enter Security PIN</h2>
+                <button class="modal-close" onclick="closeModal('pin-modal')">✕</button>
+            </div>
+            <div class="modal-body">
+                <p style="font-size:0.85rem;color:var(--text-muted);">Enter your 4-digit PIN to reset P&amp;L totals.
+                </p>
+                <input class="pin-input" type="password" inputmode="numeric" maxlength="4" id="pin-input"
+                    placeholder="••••" autocomplete="off" />
+                <div id="pin-error" class="auth-error"></div>
+                <div class="modal-actions">
+                    <button class="btn-secondary" onclick="closeModal('pin-modal')">Cancel</button>
+                    <button class="btn-primary" style="background:rgba(239,68,68,0.85);" onclick="doResetPL()">Reset
+                        P&amp;L</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ─── XSS-safe HTML escape ─────────────────────────────────────────────────
+        function esc(str) {
+            return String(str)
+                .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;').replace(/'/g, '&#x27;');
+        }
+
+        // ─── Storage helpers ──────────────────────────────────────────────────────
+        function ls(key, def) {
+            try { const r = localStorage.getItem(key); return r ? JSON.parse(r) : def; } catch { return def; }
+        }
+        function lsSet(key, val) { localStorage.setItem(key, JSON.stringify(val)); }
+
+        // ─── Simple hash (djb2) — client-side only, not cryptographic ─────────────
+        function simpleHash(str) {
+            let h = 5381;
+            for (let i = 0; i < str.length; i++) h = ((h << 5) + h) ^ str.charCodeAt(i);
+            return (h >>> 0).toString(16);
+        }
+
+        // ─── User / Auth ──────────────────────────────────────────────────────────
+        const USERS_KEY = 'ob_pos_users';
+        const SESSION_KEY = 'ob_pos_session';
+        let currentUser = null;   // { email, passwordHash, pinHash, plResetAt }
+
+        function getUsers() { return ls(USERS_KEY, {}); }
+        function saveUsers(u) { lsSet(USERS_KEY, u); }
+
+        function userKey(suffix) { return 'ob_pos_' + currentUser.email + '_' + suffix; }
+        function getProducts() { return ls(userKey('products'), SAMPLE_PRODUCTS.map(p => ({ ...p }))); }
+        function getTransactions() { return ls(userKey('transactions'), []); }
+        function saveProducts(p) { lsSet(userKey('products'), p); }
+        function saveTransactions(t) { lsSet(userKey('transactions'), t); }
+
+        // ─── Session ──────────────────────────────────────────────────────────────
+        function restoreSession() {
+            const email = ls(SESSION_KEY, null);
+            if (!email) return false;
+            const users = getUsers();
+            if (!users[email]) { lsSet(SESSION_KEY, null); return false; }
+            currentUser = users[email];
+            return true;
+        }
+
+        // ─── Auth mode ────────────────────────────────────────────────────────────
+        let authMode = 'login';
+
+        function setAuthMode(mode) {
+            authMode = mode;
+            document.getElementById('auth-tab-login').classList.toggle('active', mode === 'login');
+            document.getElementById('auth-tab-signup').classList.toggle('active', mode === 'signup');
+            document.getElementById('auth-submit').textContent = mode === 'login' ? '🔐 Log In' : '📋 Create Account';
+            document.getElementById('auth-pass').placeholder = mode === 'signup' ? 'Min. 6 characters' : '••••••••';
+            document.getElementById('auth-note').style.display = mode === 'signup' ? 'block' : 'none';
+            const err = document.getElementById('auth-error');
+            err.textContent = ''; err.classList.remove('show');
+        }
+
+        function doAuth() {
+            const email = document.getElementById('auth-email').value.trim().toLowerCase();
+            const pass = document.getElementById('auth-pass').value;
+            const errEl = document.getElementById('auth-error');
+            errEl.classList.remove('show');
+
+            if (!email || !pass) { errEl.textContent = 'Email and password are required.'; errEl.classList.add('show'); return; }
+            if (!/^[^@]+@[^@]+\.[^@]+$/.test(email)) { errEl.textContent = 'Enter a valid email address.'; errEl.classList.add('show'); return; }
+
+            const users = getUsers();
+
+            if (authMode === 'signup') {
+                if (pass.length < 6) { errEl.textContent = 'Password must be at least 6 characters.'; errEl.classList.add('show'); return; }
+                if (users[email]) { errEl.textContent = 'An account with that email already exists.'; errEl.classList.add('show'); return; }
+                users[email] = { email, passwordHash: simpleHash(pass), pinHash: null, plResetAt: null };
+                saveUsers(users);
+                currentUser = users[email];
+            } else {
+                if (!users[email]) { errEl.textContent = 'Invalid email or password.'; errEl.classList.add('show'); return; }
+                if (users[email].passwordHash !== simpleHash(pass)) { errEl.textContent = 'Invalid email or password.'; errEl.classList.add('show'); return; }
+                currentUser = users[email];
+            }
+
+            lsSet(SESSION_KEY, email);
+            showApp();
+        }
+
+        document.getElementById('auth-pass').addEventListener('keydown', e => { if (e.key === 'Enter') doAuth(); });
+
+        function doLogout() {
+            lsSet(SESSION_KEY, null);
+            currentUser = null;
+            products = [];
+            transactions = [];
+            currentProductId = null;
+            document.getElementById('auth-screen').classList.add('show');
+            document.getElementById('auth-email').value = '';
+            document.getElementById('auth-pass').value = '';
+            const err = document.getElementById('auth-error');
+            err.textContent = ''; err.classList.remove('show');
+            setAuthMode('login');
+            // Reset to POS tab
+            switchTab('pos', document.querySelector('.nav-btn'));
+        }
+
+        function showApp() {
+            document.getElementById('auth-screen').classList.remove('show');
+            document.getElementById('header-user').textContent = currentUser.email;
+            products = getProducts();
+            transactions = getTransactions();
+            updateHeader();
+            buildSampleHints();
+            refreshSecurityTab();
+        }
+
+        // ─── Sample products ──────────────────────────────────────────────────────
+        const SAMPLE_PRODUCTS = [
+            { id: '1', barcode: '5901234123457', name: 'Coca-Cola 500ml', costPrice: 0.80, sellingPrice: 1.50, wholesalePrice: 1.20, wholesaleMinQty: 10, quantity: 48, category: 'Beverages' },
+            { id: '2', barcode: '4003994155486', name: 'Bread Loaf 600g', costPrice: 0.90, sellingPrice: 1.80, wholesalePrice: null, wholesaleMinQty: null, quantity: 20, category: 'Bakery' },
+            { id: '3', barcode: '8076809513388', name: 'Pasta 500g', costPrice: 0.70, sellingPrice: 1.20, wholesalePrice: null, wholesaleMinQty: null, quantity: 60, category: 'Dry Goods' },
+            { id: '4', barcode: '5000112637939', name: 'Heinz Ketchup 300g', costPrice: 1.10, sellingPrice: 2.50, wholesalePrice: 2.00, wholesaleMinQty: 6, quantity: 25, category: 'Condiments' },
+            { id: '5', barcode: '7622210100719', name: 'Oreo Cookies 154g', costPrice: 1.20, sellingPrice: 2.20, wholesalePrice: null, wholesaleMinQty: null, quantity: 30, category: 'Snacks' },
+        ];
+
+        // ─── State ────────────────────────────────────────────────────────────────
+        let products = [];
+        let transactions = [];
+        let currentProductId = null;
+        let notifTimer = null;
+        let barcodeBuffer = '';
+        let barcodeTimer = null;
+
+        // ─── Utilities ────────────────────────────────────────────────────────────
+        function fmt(n) { return '₦' + Number(n).toFixed(2); }
+        function genId() { return Math.random().toString(36).slice(2) + Date.now().toString(36); }
+        function getProduct(id) { return products.find(p => p.id === id); }
+        function findByBarcode(code) { return products.find(p => p.barcode === code); }
+
+        // ─── Effective price (wholesale logic) ────────────────────────────────────
+        function effectivePrice(p, qty) {
+            if (p.wholesalePrice != null && p.wholesaleMinQty != null && qty >= p.wholesaleMinQty) {
+                return p.wholesalePrice;
+            }
+            return p.sellingPrice;
+        }
+
+        // ─── Sound ────────────────────────────────────────────────────────────────
+        function profitSound() {
+            try {
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                [523.25, 659.25, 783.99, 1046.50].forEach((f, i) => {
+                    const o = ctx.createOscillator(), g = ctx.createGain();
+                    o.connect(g); g.connect(ctx.destination); o.type = 'sine'; o.frequency.value = f;
+                    const t = ctx.currentTime + i * 0.1;
+                    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.3, t + 0.02);
+                    g.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
+                    o.start(t); o.stop(t + 0.2);
+                });
+            } catch { }
+        }
+        function lossSound() {
+            try {
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                [392, 349.23, 311.13, 261.63].forEach((f, i) => {
+                    const o = ctx.createOscillator(), g = ctx.createGain();
+                    o.connect(g); g.connect(ctx.destination); o.type = 'sawtooth'; o.frequency.value = f;
+                    const t = ctx.currentTime + i * 0.12;
+                    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.2, t + 0.02);
+                    g.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
+                    o.start(t); o.stop(t + 0.25);
+                });
+            } catch { }
+        }
+        function errorSound() {
+            try {
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                const o = ctx.createOscillator(), g = ctx.createGain();
+                o.connect(g); g.connect(ctx.destination); o.type = 'square'; o.frequency.value = 160;
+                g.gain.setValueAtTime(0.15, ctx.currentTime); g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.3);
+                o.start(ctx.currentTime); o.stop(ctx.currentTime + 0.3);
+            } catch { }
+        }
+
+        // ─── Notification ─────────────────────────────────────────────────────────
+        function showNotif(msg, type) {
+            const el = document.getElementById('notification');
+            el.textContent = msg; el.className = 'show ' + type;
+            if (notifTimer) clearTimeout(notifTimer);
+            notifTimer = setTimeout(() => { el.className = ''; }, 3500);
+        }
+
+        // ─── Tab Switching ────────────────────────────────────────────────────────
+        function switchTab(name, btn) {
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById('tab-' + name).classList.add('active');
+            btn.classList.add('active');
+            if (name === 'inventory') renderInventory();
+            if (name === 'history') renderHistory();
+            if (name === 'security') refreshSecurityTab();
+        }
+
+        // ─── Barcode Scanner ──────────────────────────────────────────────────────
+        const scanInput = document.getElementById('scan-input');
+
+        scanInput.addEventListener('keydown', e => {
+            if (e.key === 'Enter') {
+                const val = scanInput.value.trim(); scanInput.value = '';
+                if (val.length >= 4) processBarcode(val);
+            }
+        });
+
+        window.addEventListener('keydown', e => {
+            if (!currentUser) return;
+            const target = e.target;
+            if (target !== scanInput && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT')) return;
+            if (target === scanInput) return;
+            if (e.key === 'Enter') {
+                const code = barcodeBuffer.trim(); barcodeBuffer = '';
+                if (barcodeTimer) clearTimeout(barcodeTimer);
+                if (code.length >= 4) processBarcode(code);
+            } else if (e.key.length === 1) {
+                barcodeBuffer += e.key;
+                if (barcodeTimer) clearTimeout(barcodeTimer);
+                barcodeTimer = setTimeout(() => { barcodeBuffer = ''; }, 80);
+            }
+        });
+
+        function processBarcode(code) {
+            const p = findByBarcode(code);
+            if (!p) { errorSound(); showNotif('Barcode "' + code + '" not found in inventory.', 'error'); hideProductDetails(); return; }
+            showProductDetails(p);
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById('tab-pos').classList.add('active');
+            document.querySelector('.nav-btn').classList.add('active');
+        }
+
+        // ─── Product Display ──────────────────────────────────────────────────────
+        function showProductDetails(p) {
+            currentProductId = p.id;
+            const margin = p.sellingPrice - p.costPrice;
+
+            document.getElementById('empty-state').style.display = 'none';
+            document.getElementById('product-details').style.display = 'block';
+
+            document.getElementById('pname').textContent = p.name;
+            document.getElementById('pbarcode').textContent = '#' + p.barcode + ' · ' + p.category;
+            document.getElementById('pcost').textContent = fmt(p.costPrice);
+            document.getElementById('psell').textContent = fmt(p.sellingPrice);
+
+            // Wholesale info rows — remove old ones first, then re-insert
+            document.querySelectorAll('.ws-detail').forEach(el => el.remove());
+            if (p.wholesalePrice != null && p.wholesaleMinQty != null) {
+                const grid = document.getElementById('product-details-grid');
+                const refNode = document.getElementById('pmargin').closest('.detail-item');
+                const wpEl = Object.assign(document.createElement('div'), { className: 'detail-item ws-detail' });
+                wpEl.innerHTML = '<span class="detail-label">Wholesale Price</span><span class="detail-value" style="color:var(--yellow)">' + esc(fmt(p.wholesalePrice)) + '</span>';
+                const wmEl = Object.assign(document.createElement('div'), { className: 'detail-item ws-detail' });
+                wmEl.innerHTML = '<span class="detail-label">Wholesale at Qty ≥</span><span class="detail-value">' + esc(String(p.wholesaleMinQty)) + ' units</span>';
+                grid.insertBefore(wpEl, refNode);
+                grid.insertBefore(wmEl, refNode);
+            }
+
+            const marginEl = document.getElementById('pmargin');
+            marginEl.textContent = fmt(margin);
+            marginEl.className = 'detail-value ' + (margin >= 0 ? 'profit' : 'loss');
+
+            const qtyEl = document.getElementById('pqty');
+            qtyEl.textContent = p.quantity + (p.quantity === 0 ? ' (OUT OF STOCK)' : p.quantity < 5 ? ' (LOW STOCK)' : '');
+            qtyEl.className = 'detail-value' + (p.quantity === 0 ? ' qty-out' : p.quantity < 5 ? ' qty-low' : '');
+
+            document.getElementById('pstockval').textContent = fmt(p.sellingPrice * p.quantity);
+
+            const potEl = document.getElementById('ppotential');
+            const pot = margin * p.quantity;
+            potEl.textContent = fmt(pot);
+            potEl.className = 'detail-value ' + (pot >= 0 ? 'profit' : 'loss');
+
+            const sellSec = document.getElementById('sell-section');
+            const outBanner = document.getElementById('out-banner');
+            if (p.quantity === 0) {
+                sellSec.style.display = 'none';
+                outBanner.style.display = 'block';
+            } else {
+                sellSec.style.display = 'block';
+                outBanner.style.display = 'none';
+                document.getElementById('sell-qty').value = 1;
+                document.getElementById('sell-qty').max = p.quantity;
+                document.getElementById('sell-discount').value = '0';
+                updateSellSummary();
+            }
+        }
+
+        function hideProductDetails() {
+            currentProductId = null;
+            document.getElementById('empty-state').style.display = 'flex';
+            document.getElementById('product-details').style.display = 'none';
+        }
+
+        // ─── Sell Summary ─────────────────────────────────────────────────────────
+        function updateSellSummary() {
+            if (!currentProductId) return;
+            const p = getProduct(currentProductId);
+            if (!p) return;
+            const qty = Math.max(1, parseInt(document.getElementById('sell-qty').value) || 1);
+            const disc = Math.max(0, parseFloat(document.getElementById('sell-discount').value) || 0);
+            const unitPrice = effectivePrice(p, qty);
+            const actual = Math.max(0, unitPrice - disc);
+            const total = actual * qty;
+            const pl = (actual - p.costPrice) * qty;
+            const isWS = p.wholesalePrice != null && p.wholesaleMinQty != null && qty >= p.wholesaleMinQty;
+
+            // Wholesale badge
+            const badge = document.getElementById('wholesale-badge');
+            if (isWS) {
+                badge.style.display = 'block';
+                badge.textContent = '🏷 Wholesale price applies — ' + fmt(p.wholesalePrice) + ' / unit (min. ' + p.wholesaleMinQty + ' units)';
+            } else {
+                badge.style.display = 'none';
+            }
+
+            let html = '';
+            if (disc > 0) {
+                html += 'Unit: <strong>' + esc(fmt(unitPrice)) + '</strong> → Discounted: <strong>' + esc(fmt(actual)) + '</strong> &nbsp;·&nbsp; ';
+            }
+            html += 'Total: <strong>' + esc(fmt(total)) + '</strong> &nbsp;·&nbsp; ';
+            html += pl >= 0
+                ? '<span class="profit">Profit: ' + esc(fmt(pl)) + '</span>'
+                : '<span class="loss">Loss: ' + esc(fmt(Math.abs(pl))) + '</span>';
+            document.getElementById('sell-summary').innerHTML = html;
+        }
+
+        function adjustQty(delta) {
+            if (!currentProductId) return;
+            const p = getProduct(currentProductId);
+            if (!p) return;
+            const input = document.getElementById('sell-qty');
+            let q = parseInt(input.value) + delta;
+            q = Math.max(1, Math.min(p.quantity, q));
+            input.value = q;
+            updateSellSummary();
+        }
+
+        // ─── Complete Sale ────────────────────────────────────────────────────────
+        function completeSale() {
+            if (!currentProductId) return;
+            const p = getProduct(currentProductId);
+            if (!p) return;
+            const qty = Math.max(1, Math.floor(parseInt(document.getElementById('sell-qty').value) || 1));
+            const disc = Math.max(0, parseFloat(document.getElementById('sell-discount').value) || 0);
+            if (qty > p.quantity) { errorSound(); showNotif('Not enough stock!', 'error'); return; }
+
+            const unitPrice = effectivePrice(p, qty);
+            const actualPrice = Math.max(0, unitPrice - disc);
+            const profit = (actualPrice - p.costPrice) * qty;
+
+            p.quantity -= qty;
+
+            const tx = {
+                id: genId(), productId: p.id, productName: p.name,
+                barcode: p.barcode, quantitySold: qty,
+                costPrice: p.costPrice, sellingPrice: p.sellingPrice,
+                actualPrice, discount: disc, profit,
+                timestamp: new Date().toISOString()
+            };
+            transactions.unshift(tx);
+            saveProducts(products);
+            saveTransactions(transactions);
+            updateHeader();
+            showProductDetails(p);
+
+            if (profit > 0) { profitSound(); showNotif('✅ Sold ' + qty + '× ' + p.name + ' — Profit: ' + fmt(profit), 'profit'); }
+            else if (profit < 0) { lossSound(); showNotif('⚠️ Sold ' + qty + '× ' + p.name + ' — Loss: ' + fmt(Math.abs(profit)), 'loss'); }
+            else { showNotif('Sold ' + qty + '× ' + p.name + ' — Break even', 'info'); }
+        }
+
+        // ─── Header Totals ────────────────────────────────────────────────────────
+        function visibleTransactions() {
+            if (!currentUser || !currentUser.plResetAt) return transactions;
+            const cutoff = new Date(currentUser.plResetAt).getTime();
+            return transactions.filter(t => new Date(t.timestamp).getTime() >= cutoff);
+        }
+
+        function updateHeader() {
+            const txs = visibleTransactions();
+            const totalP = txs.reduce((s, t) => s + (t.profit > 0 ? t.profit : 0), 0);
+            const totalL = txs.reduce((s, t) => s + (t.profit < 0 ? Math.abs(t.profit) : 0), 0);
+            const net = totalP - totalL;
+            document.getElementById('stat-profit').textContent = '▲ ' + fmt(totalP) + ' Profit';
+            document.getElementById('stat-loss').textContent = '▼ ' + fmt(totalL) + ' Loss';
+            const netEl = document.getElementById('stat-net');
+            netEl.textContent = '⚖ ' + fmt(net) + ' Net';
+            netEl.className = 'stat-pill ' + (net >= 0 ? 'n' : 'nn');
+        }
+
+        // ─── Inventory Render ─────────────────────────────────────────────────────
+        function renderInventory() {
+            const tbody = document.getElementById('inventory-tbody');
+            if (products.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="10" style="text-align:center;color:var(--text-dim);padding:2rem;">No products yet. Click "Add Product" to get started.</td></tr>';
+                return;
+            }
+            tbody.innerHTML = products.map(p => {
+                const margin = p.sellingPrice - p.costPrice;
+                const rowClass = p.quantity === 0 ? 'row-out' : p.quantity < 5 ? 'row-low' : '';
+                const qtyCls = p.quantity === 0 ? 'out' : p.quantity < 5 ? 'low' : 'ok';
+                const wpCell = p.wholesalePrice != null ? '<span style="color:var(--yellow)">' + esc(fmt(p.wholesalePrice)) + '</span>' : '<span style="color:var(--text-dim)">—</span>';
+                const wmCell = p.wholesaleMinQty != null ? esc(String(p.wholesaleMinQty)) : '<span style="color:var(--text-dim)">—</span>';
+                return `<tr class="${rowClass}">
+        <td><code>${esc(p.barcode)}</code></td>
+        <td>${esc(p.name)}</td>
+        <td><span class="badge">${esc(p.category)}</span></td>
+        <td>${esc(fmt(p.costPrice))}</td>
+        <td>${esc(fmt(p.sellingPrice))}</td>
+        <td>${wpCell}</td>
+        <td>${wmCell}</td>
+        <td class="${margin >= 0 ? 'profit' : 'loss'}">${esc(fmt(margin))}</td>
+        <td><span class="qty-badge ${qtyCls}">${esc(String(p.quantity))}</span></td>
+        <td><div class="action-btns">
+          <button class="btn-edit" onclick="openEditModal('${esc(p.id)}')">✏ Edit</button>
+          <button class="btn-delete" onclick="deleteProduct('${esc(p.id)}')">🗑 Del</button>
+        </div></td>
+      </tr>`;
+            }).join('');
+        }
+
+        // ─── History Render ───────────────────────────────────────────────────────
+        function renderHistory() {
+            const txs = visibleTransactions();
+            const totalP = txs.reduce((s, t) => s + (t.profit > 0 ? t.profit : 0), 0);
+            const totalL = txs.reduce((s, t) => s + (t.profit < 0 ? Math.abs(t.profit) : 0), 0);
+            const net = totalP - totalL;
+            const rev = txs.reduce((s, t) => s + t.actualPrice * t.quantitySold, 0);
+
+            document.getElementById('h-revenue').textContent = fmt(rev);
+            document.getElementById('h-profit').textContent = fmt(totalP);
+            document.getElementById('h-loss').textContent = fmt(totalL);
+            const netEl = document.getElementById('h-net');
+            netEl.textContent = fmt(net);
+            netEl.className = 'summary-value ' + (net >= 0 ? 'profit' : 'loss');
+
+            const tbody = document.getElementById('history-tbody');
+            if (txs.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="10" style="text-align:center;color:var(--text-dim);padding:2rem;">No transactions yet</td></tr>';
+                return;
+            }
+            tbody.innerHTML = txs.map(t => {
+                const disc = t.discount || 0;
+                const actual = t.actualPrice != null ? t.actualPrice : t.sellingPrice;
+                return `<tr>
+        <td>${esc(new Date(t.timestamp).toLocaleString())}</td>
+        <td>${esc(t.productName)}</td>
+        <td><code>${esc(t.barcode)}</code></td>
+        <td>${esc(String(t.quantitySold))}</td>
+        <td>${esc(fmt(t.costPrice))}</td>
+        <td>${esc(fmt(t.sellingPrice))}</td>
+        <td>${disc > 0 ? '<span style="color:var(--yellow)">-' + esc(fmt(disc)) + '</span>' : '—'}</td>
+        <td>${esc(fmt(actual))}</td>
+        <td>${esc(fmt(actual * t.quantitySold))}</td>
+        <td class="${t.profit > 0 ? 'profit' : t.profit < 0 ? 'loss' : ''}">${esc(fmt(t.profit))}</td>
+      </tr>`;
+            }).join('');
+        }
+
+        // ─── Delete ───────────────────────────────────────────────────────────────
+        function deleteProduct(id) {
+            if (!confirm('Delete this product?')) return;
+            products = products.filter(p => p.id !== id);
+            saveProducts(products);
+            if (currentProductId === id) hideProductDetails();
+            renderInventory();
+            showNotif('Product deleted.', 'info');
+        }
+
+        // ─── Edit Modal ───────────────────────────────────────────────────────────
+        function openEditModal(id) {
+            const p = getProduct(id);
+            if (!p) return;
+            document.getElementById('edit-id').value = p.id;
+            document.getElementById('edit-name').value = p.name;
+            document.getElementById('edit-barcode').value = p.barcode;
+            document.getElementById('edit-category').value = p.category;
+            document.getElementById('edit-cost').value = p.costPrice;
+            document.getElementById('edit-sell').value = p.sellingPrice;
+            document.getElementById('edit-wholesale').value = p.wholesalePrice != null ? p.wholesalePrice : '';
+            document.getElementById('edit-wholesale-min').value = p.wholesaleMinQty != null ? p.wholesaleMinQty : '';
+            document.getElementById('edit-qty').value = p.quantity;
+            updateEditPreview();
+            document.getElementById('edit-modal').classList.add('open');
+        }
+
+        function updateEditPreview() {
+            const cost = parseFloat(document.getElementById('edit-cost').value) || 0;
+            const sell = parseFloat(document.getElementById('edit-sell').value) || 0;
+            const margin = sell - cost;
+            const el = document.getElementById('edit-preview');
+            el.textContent = fmt(margin);
+            el.className = margin >= 0 ? 'profit' : 'loss';
+        }
+
+        function saveEdit() {
+            const id = document.getElementById('edit-id').value;
+            const idx = products.findIndex(p => p.id === id);
+            if (idx < 0) return;
+            const newBarcode = document.getElementById('edit-barcode').value.trim();
+            if (products.some(p => p.barcode === newBarcode && p.id !== id)) {
+                showNotif('Another product with that barcode already exists.', 'error'); return;
+            }
+            const wp = document.getElementById('edit-wholesale').value;
+            const wm = document.getElementById('edit-wholesale-min').value;
+            products[idx] = {
+                ...products[idx],
+                name: document.getElementById('edit-name').value.trim(),
+                barcode: newBarcode,
+                category: document.getElementById('edit-category').value.trim() || 'General',
+                costPrice: parseFloat(document.getElementById('edit-cost').value) || 0,
+                sellingPrice: parseFloat(document.getElementById('edit-sell').value) || 0,
+                wholesalePrice: wp !== '' ? parseFloat(wp) : null,
+                wholesaleMinQty: wm !== '' ? parseInt(wm) : null,
+                quantity: parseInt(document.getElementById('edit-qty').value) || 0,
+            };
+            saveProducts(products);
+            closeModal('edit-modal');
+            if (currentProductId === id) showProductDetails(products[idx]);
+            renderInventory();
+            showNotif('Product updated successfully.', 'info');
+        }
+
+        // ─── Add Modal ────────────────────────────────────────────────────────────
+        function openAddModal() {
+            ['add-name', 'add-barcode', 'add-category', 'add-qty', 'add-cost', 'add-sell', 'add-wholesale', 'add-wholesale-min']
+                .forEach(id => { document.getElementById(id).value = ''; });
+            document.getElementById('add-modal').classList.add('open');
+        }
+
+        function saveAdd() {
+            const name = document.getElementById('add-name').value.trim();
+            const barcode = document.getElementById('add-barcode').value.trim();
+            if (!name || !barcode) { showNotif('Barcode and name are required.', 'error'); return; }
+            if (findByBarcode(barcode)) { showNotif('A product with that barcode already exists.', 'error'); return; }
+            const wp = document.getElementById('add-wholesale').value;
+            const wm = document.getElementById('add-wholesale-min').value;
+            const p = {
+                id: genId(), barcode, name,
+                category: document.getElementById('add-category').value.trim() || 'General',
+                costPrice: parseFloat(document.getElementById('add-cost').value) || 0,
+                sellingPrice: parseFloat(document.getElementById('add-sell').value) || 0,
+                wholesalePrice: wp !== '' ? parseFloat(wp) : null,
+                wholesaleMinQty: wm !== '' ? parseInt(wm) : null,
+                quantity: parseInt(document.getElementById('add-qty').value) || 0,
+            };
+            products.unshift(p);
+            saveProducts(products);
+            closeModal('add-modal');
+            renderInventory();
+            showNotif('Product "' + p.name + '" added.', 'info');
+        }
+
+        // ─── Modal helpers ────────────────────────────────────────────────────────
+        function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+        document.querySelectorAll('.modal-overlay').forEach(m => {
+            m.addEventListener('click', e => { if (e.target === m) m.classList.remove('open'); });
+        });
+
+        // ─── Security Tab ─────────────────────────────────────────────────────────
+        function refreshSecurityTab() {
+            if (!currentUser) return;
+            const hasPin = !!currentUser.pinHash;
+            document.getElementById('sec-pin-desc').textContent = hasPin
+                ? 'You have a PIN set. Enter your current PIN to change it.'
+                : 'Set a 4-digit PIN to protect P&L reset and other sensitive actions.';
+            document.getElementById('sec-cur-wrap').style.display = hasPin ? 'block' : 'none';
+            document.getElementById('sec-new-label').textContent = hasPin ? 'New PIN (4 digits)' : 'Set PIN (4 digits)';
+            document.getElementById('sec-save-btn').textContent = hasPin ? 'Change PIN' : 'Set PIN';
+            document.getElementById('sec-no-pin-note').style.display = hasPin ? 'none' : 'block';
+            const msg = document.getElementById('sec-msg');
+            msg.style.display = 'none'; msg.textContent = '';
+            document.getElementById('sec-cur').value = '';
+            document.getElementById('sec-new').value = '';
+            document.getElementById('sec-conf').value = '';
+        }
+
+        function savePin() {
+            if (!currentUser) return;
+            const hasPin = !!currentUser.pinHash;
+            const curPin = document.getElementById('sec-cur').value;
+            const newPin = document.getElementById('sec-new').value;
+            const confPin = document.getElementById('sec-conf').value;
+            const msgEl = document.getElementById('sec-msg');
+            msgEl.style.display = 'none';
+
+            function showSecMsg(txt, ok) {
+                msgEl.textContent = txt; msgEl.className = 'sec-msg ' + (ok ? 'ok' : 'err');
+                msgEl.style.display = 'block';
+            }
+
+            if (!/^\d{4}$/.test(newPin)) { showSecMsg('PIN must be exactly 4 digits.', false); return; }
+            if (newPin !== confPin) { showSecMsg('PINs do not match.', false); return; }
+            if (hasPin) {
+                if (!curPin) { showSecMsg('Enter your current PIN to change it.', false); return; }
+                if (simpleHash(curPin) !== currentUser.pinHash) { showSecMsg('Current PIN is incorrect.', false); return; }
+            }
+
+            const users = getUsers();
+            users[currentUser.email].pinHash = simpleHash(newPin);
+            saveUsers(users);
+            currentUser = users[currentUser.email];
+            showSecMsg('✅ PIN saved successfully!', true);
+            document.getElementById('sec-cur').value = '';
+            document.getElementById('sec-new').value = '';
+            document.getElementById('sec-conf').value = '';
+            refreshSecurityTab();
+            showNotif('Security PIN updated.', 'info');
+        }
+
+        // ─── PIN Modal (P&L reset) ────────────────────────────────────────────────
+        function openPinModal() {
+            if (!currentUser) return;
+            if (!currentUser.pinHash) { showNotif('Set a security PIN in the Security tab first.', 'error'); return; }
+            document.getElementById('pin-input').value = '';
+            const errEl = document.getElementById('pin-error');
+            errEl.textContent = ''; errEl.classList.remove('show');
+            document.getElementById('pin-modal').classList.add('open');
+            setTimeout(() => document.getElementById('pin-input').focus(), 100);
+        }
+
+        document.getElementById('pin-input').addEventListener('keydown', e => {
+            if (e.key === 'Enter') doResetPL();
+        });
+
+        function doResetPL() {
+            if (!currentUser) return;
+            const pin = document.getElementById('pin-input').value;
+            const errEl = document.getElementById('pin-error');
+            errEl.classList.remove('show');
+            if (!/^\d{4}$/.test(pin)) { errEl.textContent = 'Enter a valid 4-digit PIN.'; errEl.classList.add('show'); return; }
+            if (simpleHash(pin) !== currentUser.pinHash) { errEl.textContent = 'Incorrect PIN. Try again.'; errEl.classList.add('show'); return; }
+
+            const now = new Date().toISOString();
+            const users = getUsers();
+            users[currentUser.email].plResetAt = now;
+            saveUsers(users);
+            currentUser = users[currentUser.email];
+            closeModal('pin-modal');
+            updateHeader();
+            showNotif('✅ Profit & Loss totals have been reset.', 'info');
+        }
+
+        // ─── Sample Hints ─────────────────────────────────────────────────────────
+        function buildSampleHints() {
+            const container = document.getElementById('sample-hints');
+            // Clear old buttons
+            container.querySelectorAll('.sample-btn').forEach(b => b.remove());
+            products.slice(0, 6).forEach(p => {
+                const btn = document.createElement('button');
+                btn.className = 'sample-btn';
+                btn.textContent = p.barcode + ' — ' + p.name;
+                btn.onclick = () => processBarcode(p.barcode);
+                container.appendChild(btn);
+            });
+        }
+
+        // ─── Init ─────────────────────────────────────────────────────────────────
+        if (restoreSession()) {
+            showApp();
+        }
+        // else: auth screen is already visible
+    </script>
+</body>
+
+</html>
